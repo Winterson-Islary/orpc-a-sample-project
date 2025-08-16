@@ -1,103 +1,96 @@
-import Image from "next/image";
+"use client";
+import { type FormEvent, useEffect, useState } from "react";
+import { orpcClient } from "@/lib/orpc";
+import type { User } from "@/src/domain/entities/User";
 
 export default function Home() {
-  return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+	const [users, setUsers] = useState<User[]>([]);
+	const [loading, setLoading] = useState(true);
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
-  );
+	// Function to fetch users from the oRPC endpoint
+	const fetchUsers = async () => {
+		setLoading(true);
+		try {
+			const fetchedUsers = await orpcClient.users.getUsers();
+			setUsers(fetchedUsers);
+		} catch (error) {
+			console.error("Failed to fetch users:", error);
+			alert("Could not load users.");
+		} finally {
+			setLoading(false);
+		}
+	};
+
+	// Fetch data when the component mounts
+	// biome-ignore lint/correctness/useExhaustiveDependencies: <>
+	useEffect(() => {
+		fetchUsers();
+	}, []);
+
+	// Handler for the form submission
+	const handleCreateUser = async (event: FormEvent<HTMLFormElement>) => {
+		event.preventDefault();
+		const formData = new FormData(event.currentTarget);
+		const name = formData.get("name") as string;
+		const email = formData.get("email") as string;
+
+		try {
+			// Call the mutation with a typed input object.
+			await orpcClient.users.createUser({ name, email });
+
+			// Refetch users to update the list with the new entry
+			await fetchUsers();
+
+			(event.target as HTMLFormElement).reset();
+		} catch (error) {
+			console.error("Failed to create user:", error);
+			alert("Failed to create user. Check console for details.");
+		}
+	};
+
+	return (
+		<main className="mx-auto min-h-screen max-w-screen-lg font-sans">
+			<h1 className="mb-6 font-bold text-3xl">Clean Architecture + oRPC</h1>
+
+			<form className="mb-8 rounded-lg border p-4" onSubmit={handleCreateUser}>
+				<h2 className="mb-2 font-semibold text-xl">Add New User</h2>
+				<div className="flex flex-col gap-2">
+					<input
+						className="rounded border p-2"
+						name="name"
+						placeholder="Name"
+						required
+					/>
+					<input
+						className="rounded border p-2"
+						name="email"
+						placeholder="Email"
+						required
+						type="email"
+					/>
+					<button
+						className="rounded bg-blue-600 p-2 text-white hover:bg-blue-700"
+						type="submit"
+					>
+						Create User
+					</button>
+				</div>
+			</form>
+
+			<div>
+				<h2 className="mb-2 font-semibold text-xl">Current Users</h2>
+				{loading ? (
+					<p>Loading...</p>
+				) : (
+					<ul className="list-inside list-disc">
+						{users.map((user) => (
+							<li key={user.id}>
+								{user.name} ({user.email.value})
+							</li>
+						))}
+					</ul>
+				)}
+			</div>
+		</main>
+	);
 }
