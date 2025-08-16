@@ -6,6 +6,16 @@
 		"useIgnoreFile": false
 	},
 	"files": {
+		"includes": [
+			"app/**/*.{js,jsx,ts,tsx,json,md,mdx,yml,yaml,html,css,scss,sass}",
+			"src/**/*.{js,jsx,ts,tsx,json,md,mdx,yml,yaml,html,css,scss,sass}",
+			"lib/**/*.{js,jsx,ts,tsx,json,md,mdx,yml,yaml,html,css,scss,sass}",
+			"!src/prisma/generated/zod/index.ts",
+			"!**/node_modules/**/*",
+			"!**/.next",
+			"!**/dist",
+			"!**/out"
+		],
 		"ignoreUnknown": false
 	},
 	"formatter": {
@@ -15,7 +25,14 @@
 	"linter": {
 		"enabled": true,
 		"rules": {
-			"recommended": true
+			"recommended": true,
+			"nursery": {
+				"useSortedClasses": {
+					"fix": "safe",
+					"level": "warn",
+					"options": { "functions": ["clsx", "cva", "cn"] }
+				}
+			}
 		}
 	},
 	"javascript": {
@@ -27,7 +44,10 @@
 		"enabled": true,
 		"actions": {
 			"source": {
-				"organizeImports": "on"
+				"organizeImports": "on",
+				"recommended": true,
+				"useSortedAttributes": "on",
+				"useSortedProperties": "on"
 			}
 		}
 	}
